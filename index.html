@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIGAP - Sistema Integral de Gestión Administrativa PRODEP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #006DB5;
+            --primary-dark: #005a96;
+            --primary-light: #3a8dc7;
+            --white: #ffffff;
+            --gray-light: #f5f5f5;
+            --gray-medium: #e0e0e0;
+            --text-dark: #333333;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 8px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, var(--gray-light) 0%, var(--white) 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background: var(--primary-color);
+            color: var(--white);
+            padding: 1.5rem 2rem;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+        }
+
+        .logo-container img {
+            height: 60px;
+            width: auto;
+        }
+
+        .header-text {
+            flex: 1;
+        }
+
+        .header-text h1 {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 0.3rem;
+        }
+
+        .header-text p {
+            font-size: 0.95rem;
+            opacity: 0.95;
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 3rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .welcome-section {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .welcome-section h2 {
+            color: var(--primary-dark);
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .welcome-section p {
+            color: var(--text-dark);
+            font-size: 1.1rem;
+        }
+
+        /* Module Cards Grid */
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .module-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 2.5rem 2rem;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+            text-align: center;
+        }
+
+        .module-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+            border-color: var(--primary-color);
+        }
+
+        .module-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2.5rem;
+            color: var(--white);
+        }
+
+        .module-card h3 {
+            color: var(--primary-dark);
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+        }
+
+        .module-card p {
+            color: var(--text-dark);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .module-button {
+            background: var(--primary-color);
+            color: var(--white);
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-family: Arial, sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .module-button:hover {
+            background: var(--primary-dark);
+            transform: scale(1.05);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--primary-dark);
+            color: var(--white);
+            padding: 2rem;
+            margin-top: auto;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .footer-info {
+            flex: 1;
+        }
+
+        .footer-info h4 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-info p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+        }
+
+        .footer-logo img {
+            height: 70px;
+            width: auto;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 1rem;
+            }
+
+            .logo-container img {
+                height: 50px;
+            }
+
+            .header-text h1 {
+                font-size: 1.4rem;
+            }
+
+            .header-text p {
+                font-size: 0.85rem;
+            }
+
+            main {
+                padding: 2rem 1rem;
+            }
+
+            .welcome-section h2 {
+                font-size: 1.5rem;
+            }
+
+            .welcome-section p {
+                font-size: 1rem;
+            }
+
+            .modules-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .module-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .footer-logo {
+                order: -1;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-text h1 {
+                font-size: 1.2rem;
+            }
+
+            .module-icon {
+                width: 60px;
+                height: 60px;
+                font-size: 2rem;
+            }
+
+            .module-card h3 {
+                font-size: 1.2rem;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .loading.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--white);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="header-content">
+            <div class="logo-container">
+                <img src="https://itson.mx/images/2016/logo.png" alt="ITSON Logo">
+            </div>
+            <div class="header-text">
+                <h1>SIGAP</h1>
+                <p>Sistema Integral de Gestión Administrativa PRODEP</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <div class="welcome-section">
+            <h2>Bienvenido al Sistema PRODEP</h2>
+            <p>Selecciona el módulo con el que deseas trabajar</p>
+        </div>
+
+        <div class="modules-grid">
+            <!-- Módulo 1: Seguimiento a Oficios -->
+            <div class="module-card" onclick="navigateToModule('oficios')">
+                <div class="module-icon">📄</div>
+                <h3>Seguimiento y Atención a Oficios</h3>
+                <p>Gestiona y da seguimiento a todos los oficios recibidos y enviados, con control de estatus y tiempos de respuesta.</p>
+                <button class="module-button">Acceder al Módulo</button>
+            </div>
+
+            <!-- Módulo 2: Capacidad Académica -->
+            <div class="module-card" onclick="navigateToModule('capacidad')">
+                <div class="module-icon">🎓</div>
+                <h3>Capacidad Académica</h3>
+                <p>Administra y consulta la información relacionada con la capacidad académica del personal docente.</p>
+                <button class="module-button">Acceder al Módulo</button>
+            </div>
+
+            <!-- Módulo 3: Seguimiento a Convocatorias -->
+            <div class="module-card" onclick="navigateToModule('convocatorias')">
+                <div class="module-icon">📋</div>
+                <h3>Seguimiento a Convocatorias</h3>
+                <p>Gestiona convocatorias de Evaluación de CA, PTC con Perfil Deseable y otros procesos institucionales.</p>
+                <button class="module-button">Acceder al Módulo</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-info">
+                <h4>SIGAP - Sistema Integral de Gestión Administrativa PRODEP</h4>
+                <p>Instituto Tecnológico de Sonora</p>
+                <p>© 2025 ITSON. Todos los derechos reservados.</p>
+            </div>
+            <div class="footer-logo">
+                <img src="https://itson.mx/images/2016/logo-70.png" alt="ITSON 70 años">
+            </div>
+        </div>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div class="loading" id="loadingOverlay">
+        <div class="spinner"></div>
+    </div>
+
+    <script>
+        // Navigation function
+        function navigateToModule(module) {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            loadingOverlay.classList.add('active');
+
+            // Simulate navigation delay
+            setTimeout(() => {
+                switch(module) {
+                    case 'oficios':
+                        window.location.href = 'oficios.html';
+                        break;
+                    case 'capacidad':
+                        window.location.href = 'capacidad.html';
+                        break;
+                    case 'convocatorias':
+                        window.location.href = 'convocatorias.html';
+                        break;
+                    default:
+                        console.log('Módulo no encontrado');
+                }
+                
+                // Remove loading if navigation fails
+                setTimeout(() => {
+                    loadingOverlay.classList.remove('active');
+                }, 2000);
+            }, 300);
+        }
+
+        // Add keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const focusedCard = document.activeElement.closest('.module-card');
+                if (focusedCard) {
+                    focusedCard.click();
+                }
+            }
+        });
+
+        // Make cards keyboard accessible
+        document.querySelectorAll('.module-card').forEach(card => {
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('role', 'button');
+        });
+
+        // Console welcome message
+        console.log('%cSIGAP - Sistema Integral de Gestión Administrativa PRODEP', 'color: #006DB5; font-size: 16px; font-weight: bold;');
+        console.log('%cInstituto Tecnológico de Sonora', 'color: #005a96; font-size: 12px;');
+    </script>
+</body>
+</html>
