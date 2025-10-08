@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seguimiento a Oficios - SIGAP</title>
+    
+    <!-- PDF.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    
+    <!-- Tesseract.js for OCR -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+    
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #006DB5;
+            --primary-dark: #005a96;
+            --primary-light: #3a8dc7;
+            --white: #ffffff;
+            --gray-light: #f5f5f5;
+            --gray-medium: #e0e0e0;
+            --text-dark: #333333;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 8px 12px rgba(0, 0, 0, 0.15);
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --info: #17a2b8;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, var(--gray-light) 0%, var(--white) 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background: var(--primary-color);
+            color: var(--white);
+            padding: 1.5rem 2rem;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+        }
+
+        .logo-container img {
+            height: 60px;
+            width: auto;
+        }
+
+        .header-text {
+            flex: 1;
+        }
+
+        .header-text h1 {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 0.3rem;
+        }
+
+        .header-text p {
+            font-size: 0.95rem;
+            opacity: 0.95;
+        }
+
+        .back-button {
+            background: var(--white);
+            color: var(--primary-color);
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-family: Arial, sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .back-button:hover {
+            background: var(--gray-light);
+            transform: scale(1.05);
+        }
+
+        /* Main Content - 2 Column Layout */
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .content-wrapper {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        /* Left Column - Form */
+        .form-column {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 120px;
+            max-height: calc(100vh - 140px);
+            overflow-y: auto;
+        }
+
+        .form-column h2 {
+            color: var(--primary-dark);
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            color: var(--text-dark);
+            margin-bottom: 0.4rem;
+            font-size: 0.9rem;
+        }
+
+        .form-group label .required {
+            color: var(--danger);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.7rem;
+            border: 2px solid var(--gray-medium);
+            border-radius: 6px;
+            font-family: Arial, sans-serif;
+            font-size: 0.9rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group small {
+            display: block;
+            margin-top: 0.3rem;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .char-counter {
+            text-align: right;
+            font-size: 0.75rem;
+            color: #999;
+            margin-top: 0.2rem;
+        }
+
+        .char-counter.warning {
+            color: var(--warning);
+        }
+
+        .char-counter.danger {
+            color: var(--danger);
+        }
+
+        .conditional-fields {
+            display: none;
+            background: var(--gray-light);
+            padding: 1rem;
+            border-radius: 6px;
+            margin-top: 0.5rem;
+        }
+
+        .conditional-fields.active {
+            display: block;
+        }
+
+        .date-fields-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+        }
+
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-family: Arial, sans-serif;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--gray-medium);
+            color: var(--text-dark);
+            margin-top: 0.5rem;
+        }
+
+        .btn-secondary:hover {
+            background: #c0c0c0;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: var(--white);
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        /* Right Column - Filters and List */
+        .list-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Filters Section */
+        .filters-section {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .filters-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .filters-header h3 {
+            color: var(--primary-dark);
+            font-size: 1.2rem;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .filter-group label {
+            font-weight: bold;
+            font-size: 0.85rem;
+            color: var(--text-dark);
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 0.6rem;
+            border: 2px solid var(--gray-medium);
+            border-radius: 6px;
+            font-family: Arial, sans-serif;
+            font-size: 0.9rem;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 0.8rem;
+            justify-content: flex-end;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--white);
+            padding: 1.2rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .stat-card.warning {
+            border-left-color: var(--warning);
+        }
+
+        .stat-card.danger {
+            border-left-color: var(--danger);
+        }
+
+        .stat-card.success {
+            border-left-color: var(--success);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 0.3rem;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-dark);
+        }
+
+        /* Oficios List - Accordion Style */
+        .oficios-list {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .oficios-list h3 {
+            color: var(--primary-dark);
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .oficio-item {
+            border: 2px solid var(--gray-medium);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .oficio-item:hover {
+            box-shadow: var(--shadow);
+        }
+
+        .oficio-item.vencido {
+            border-color: var(--danger);
+            background: #fff5f5;
+        }
+
+        .oficio-item.proximo-vencer {
+            border-color: var(--warning);
+            background: #fffef5;
+        }
+
+        .oficio-item.completado {
+            opacity: 0.7;
+            background: #f5fff5;
+        }
+
+        .oficio-header {
+            padding: 1rem 1.2rem;
+            background: var(--gray-light);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .oficio-header:hover {
+            background: var(--gray-medium);
+        }
+
+        .oficio-header-left {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .oficio-icon {
+            font-size: 1.5rem;
+        }
+
+        .oficio-info {
+            flex: 1;
+        }
+
+        .oficio-folio {
+            font-weight: bold;
+            color: var(--primary-dark);
+            font-size: 1rem;
+        }
+
+        .oficio-asunto {
+            font-size: 0.9rem;
+            color: var(--text-dark);
+            margin-top: 0.2rem;
+        }
+
+        .oficio-meta {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .status-abierto {
+            background: var(--warning);
+            color: var(--text-dark);
+        }
+
+        .status-cerrado {
+            background: var(--success);
+            color: var(--white);
+        }
+
+        .status-vencido {
+            background: var(--danger);
+            color: var(--white);
+        }
+
+        .oficio-toggle {
+            font-size: 1.2rem;
+            transition: transform 0.3s ease;
+        }
+
+        .oficio-toggle.active {
+            transform: rotate(180deg);
+        }
+
+        .oficio-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .oficio-body.active {
+            max-height: 1000px;
+        }
+
+        .oficio-content {
+            padding: 1.2rem;
+            border-top: 1px solid var(--gray-medium);
+        }
+
+        .oficio-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .detail-value {
+            font-size: 0.95rem;
+            color: var(--text-dark);
+        }
+
+        .oficio-actions {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--gray-medium);
+        }
+
+        .link-button {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: bold;
+            transition: color 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .link-button:hover {
+            color: var(--primary-dark);
+            text-decoration: underline;
+        }
+
+        /* Timeline for Related Docs */
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+            margin-top: 1rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--primary-color);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding: 0.8rem;
+            margin-bottom: 0.8rem;
+            background: var(--gray-light);
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.5rem;
+            top: 1rem;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            border: 3px solid var(--white);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-dark);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state p {
+            font-size: 1rem;
+            opacity: 0.7;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--primary-dark);
+            color: var(--white);
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+
+        .footer-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .footer-info {
+            flex: 1;
+        }
+
+        .footer-info h4 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-info p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+        }
+
+        .footer-logo img {
+            height: 70px;
+            width: auto;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid var(--white);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .loading-text {
+            color: var(--white);
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Auth Screen */
+        .auth-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .auth-screen.active {
+            display: flex;
+        }
+
+        .auth-box {
+            background: var(--white);
+            padding: 3rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+        }
+
+        .auth-box h2 {
+            color: var(--danger);
+            margin-bottom: 1rem;
+        }
+
+        .auth-box p {
+            color: var(--text-dark);
+            margin-bottom: 1.5rem;
+        }
+
+        .auth-box .ip-display {
+            background: var(--gray-light);
+            padding: 1rem;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .content-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .form-column {
+                position: relative;
+                top: 0;
+                max-height: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 1rem;
+            }
+
+            .logo-container img {
+                height: 50px;
+            }
+
+            .header-text h1 {
+                font-size: 1.4rem;
+            }
+
+            main {
+                padding: 1rem;
+            }
+
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .oficio-header-left {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .oficio-meta {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+
+            .oficio-details {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .footer-logo {
+                order: -1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Auth Screen -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-box">
+            <h2>🔒 Acceso No Autorizado</h2>
+            <p>Tu dirección IP no está autorizada para acceder a este sistema.</p>
+            <div class="ip-display" id="userIPDisplay">Detectando IP...</div>
+            <p style="font-size: 0.9rem; opacity: 0.7;">
+                Por favor, contacta al administrador del sistema para solicitar acceso.
+            </p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <div class="header-content">
+            <div class="logo-container">
+                <img src="https://itson.mx/images/2016/logo.png" alt="ITSON Logo">
+            </div>
+            <div class="header-text">
+                <h1>SIGAP - Seguimiento a Oficios</h1>
+                <p>Gestión y trazabilidad de oficios PRODEP</p>
+            </div>
+            <button class="back-button" onclick="window.location.href='index.html'">← Volver al Inicio</button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <div class="content-wrapper">
+            <!-- Left Column - Form -->
+            <div class="form-column">
+                <h2>📝 Capturar Oficio</h2>
+                <form id="oficioForm">
+                    <input type="hidden" id="oficioId">
+
+                    <div class="form-group">
+                        <label>Tipo de Oficio <span class="required">*</span></label>
+                        <select id="tipoOficio" required onchange="handleTipoChange()">
+                            <option value="">Seleccionar...</option>
+                            <option value="recibido">📥 Recibido (DGSUI)</option>
+                            <option value="enviado">📤 Enviado (ITSON)</option>
+                        </select>
+                    </div>
+
+                    <div class="conditional-fields" id="fechaLimiteFields">
+                        <div class="form-group">
+                            <label>¿Tiene fecha límite de respuesta?</label>
+                            <select id="tieneFechaLimite" onchange="toggleFechaLimite()">
+                                <option value="no">No</option>
+                                <option value="si">Sí</option>
+                            </select>
+                        </div>
+
+                        <div id="fechaLimiteInputs" style="display: none;">
+                            <div class="date-fields-row">
+                                <div class="form-group">
+                                    <label>Fecha Límite</label>
+                                    <input type="date" id="fechaLimite">
+                                </div>
+                                <div class="form-group">
+                                    <label>O Días</label>
+                                    <input type="number" id="diasLimite" min="1" placeholder="Ej: 10" onchange="calcularFechaLimite()">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Folio <span class="required">*</span></label>
+                        <input type="text" id="folio" required placeholder="Ej: ITSON-RIP/2025/36">
+                        <small>Para ITSON: ITSON-RIP/2025/XX | Para DGSUI: 511/2025-XXXX</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Fecha del Oficio <span class="required">*</span></label>
+                        <input type="date" id="fecha" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Asunto <span class="required">*</span></label>
+                        <textarea id="asunto" required placeholder="Descripción del asunto" maxlength="200" oninput="updateCharCounter('asunto', 200)"></textarea>
+                        <div class="char-counter" id="asuntoCounter">0 / 200</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Descripción Breve <span class="required">*</span></label>
+                        <textarea id="descripcion" required placeholder="Descripción breve del contenido" maxlength="500" oninput="updateCharCounter('descripcion', 500)"></textarea>
+                        <div class="char-counter" id="descripcionCounter">0 / 500</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>URL del Documento <span class="required">*</span></label>
+                        <input type="text" id="urlDocumento" required placeholder="Ruta o URL del PDF">
+                        <small>Puedes pegar la ruta de Windows o enlace de Google Drive</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Estatus <span class="required">*</span></label>
+                        <select id="estado" required>
+                            <option value="abierto">🔓 Abierto</option>
+                            <option value="cerrado">✅ Cerrado</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Relacionar con Oficio Anterior</label>
+                        <select id="oficioRelacionado">
+                            <option value="">Sin relación</option>
+                        </select>
+                        <small>Selecciona si este oficio es respuesta o seguimiento</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">💾 Guardar Oficio</button>
+                    <button type="button" class="btn btn-secondary" onclick="resetForm()">🔄 Limpiar Formulario</button>
+                </form>
+            </div>
+
+            <!-- Right Column - Filters and List -->
+            <div class="list-column">
+                <!-- Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalOficios">0</div>
+                        <div class="stat-label">Total</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-number" id="oficiosAbiertos">0</div>
+                        <div class="stat-label">Abiertos</div>
+                    </div>
+                    <div class="stat-card danger">
+                        <div class="stat-number" id="oficiosVencidos">0</div>
+                        <div class="stat-label">Vencidos</div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-number" id="oficiosCerrados">0</div>
+                        <div class="stat-label">Cerrados</div>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filters-section">
+                    <div class="filters-header">
+                        <h3>🔍 Filtros</h3>
+                    </div>
+
+                    <div class="filters-grid">
+                        <div class="filter-group">
+                            <label>Año</label>
+                            <select id="yearFilter" onchange="applyFilters()">
+                                <option value="todos">Todos</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label>Tipo</label>
+                            <select id="typeFilter" onchange="applyFilters()">
+                                <option value="todos">Todos</option>
+                                <option value="recibido">Recibidos</option>
+                                <option value="enviado">Enviados</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label>Estatus</label>
+                            <select id="statusFilter" onchange="applyFilters()">
+                                <option value="todos">Todos</option>
+                                <option value="abierto">Abiertos</option>
+                                <option value="cerrado">Cerrados</option>
+                                <option value="vencido">Vencidos</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label>Buscar</label>
+                            <input type="text" id="searchInput" placeholder="Folio, asunto..." oninput="applyFilters()">
+                        </div>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button class="btn btn-success btn-sm" onclick="downloadExcel()">📊 Descargar XLSX</button>
+                        <button class="btn btn-secondary btn-sm" onclick="clearFilters()">🔄 Limpiar Filtros</button>
+                    </div>
+                </div>
+
+                <!-- Oficios List -->
+                <div class="oficios-list">
+                    <h3>📋 Listado de Oficios</h3>
+                    <div id="oficiosList">
+                        <!-- Oficios will be rendered here -->
+                    </div>
+                    <div id="emptyState" class="empty-state" style="display: none;">
+                        <div class="empty-state-icon">📄</div>
+                        <h3>No hay oficios registrados</h3>
+                        <p>Comienza agregando un nuevo oficio usando el formulario de la izquierda</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-info">
+                <h4>SIGAP - Sistema Integral de Gestión Administrativa PRODEP</h4>
+                <p>Instituto Tecnológico de Sonora</p>
+                <p>© 2025 ITSON. Todos los derechos reservados.</p>
+            </div>
+            <div class="footer-logo">
+                <img src="https://itson.mx/images/2016/logo-70.png" alt="ITSON 70 años">
+            </div>
+        </div>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">Cargando...</div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURACIÓN DE SUPABASE
+        // ============================================
+        const SUPABASE_URL = 'https://ixmrjluwfoivlhtwukbk.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml4bXJqbHV3Zm9pdmxodHd1a2JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk4NzYzNzEsImV4cCI6MjA3NTQ1MjM3MX0.YyXKySjnKVDLLHXLkSAhxdZTMi4olfN01O9OLbZsGws';
+
+        let supabase = null;
+        let oficios = [];
+        let currentUser = null;
+
+        // ============================================
+        // AUTENTICACIÓN POR IP
+        // ============================================
+        async function checkIPAuthorization() {
+            try {
+                // Obtener IP del usuario
+                const ipResponse = await fetch('https://api.ipify.org?format=json');
+                const ipData = await ipResponse.json();
+                const userIP = ipData.ip;
+
+                console.log('[v0] IP del usuario:', userIP);
+                document.getElementById('userIPDisplay').textContent = userIP;
+
+                // Verificar en la base de datos
+                const { data, error } = await supabase
+                    .from('ips_autorizadas')
+                    .select('*')
+                    .eq('ip', userIP)
+                    .single();
+
+                if (error || !data) {
+                    console.log('[v0] IP no autorizada');
+                    document.getElementById('authScreen').classList.add('active');
+                    return false;
+                }
+
+                console.log('[v0] IP autorizada:', data);
+                currentUser = data;
+                return true;
+            } catch (error) {
+                console.error('[v0] Error al verificar IP:', error);
+                // En desarrollo, permitir acceso si falla la verificación
+                console.warn('[v0] Permitiendo acceso en modo desarrollo');
+                currentUser = { ip: 'localhost', usuario: 'Desarrollo', permisos: 'edicion' };
+                return true;
+            }
+        }
+
+        // ============================================
+        // INICIALIZACIÓN
+        // ============================================
+        async function init() {
+            showLoading('Inicializando sistema...');
+
+            try {
+                // Inicializar Supabase
+                supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                console.log('[v0] Supabase inicializado');
+
+                // Verificar autorización por IP
+                const authorized = await checkIPAuthorization();
+                if (!authorized) {
+                    hideLoading();
+                    return;
+                }
+
+                // Cargar datos
+                await loadOficios();
+                
+                // Configurar fecha actual por defecto
+                document.getElementById('fecha').valueAsDate = new Date();
+
+                hideLoading();
+            } catch (error) {
+                console.error('[v0] Error en inicialización:', error);
+                alert('Error al inicializar el sistema: ' + error.message);
+                hideLoading();
+            }
+        }
+
+        // ============================================
+        // FUNCIONES DE BASE DE DATOS
+        // ============================================
+        async function loadOficios() {
+            showLoading('Cargando oficios...');
+
+            try {
+                const { data, error } = await supabase
+                    .from('oficios')
+                    .select('*')
+                    .order('fecha', { ascending: false });
+
+                if (error) throw error;
+
+                oficios = data || [];
+                console.log('[v0] Oficios cargados:', oficios.length);
+                
+                renderOficios();
+                updateStats();
+                populateYearFilter();
+                populateRelatedSelect();
+            } catch (error) {
+                console.error('[v0] Error al cargar oficios:', error);
+                alert('Error al cargar los oficios: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function saveOficio(oficioData) {
+            // Verificar permisos
+            if (currentUser.permisos !== 'edicion') {
+                alert('No tienes permisos para editar. Solo puedes consultar.');
+                return;
+            }
+
+            showLoading('Guardando oficio...');
+
+            try {
+                if (oficioData.id) {
+                    // Actualizar
+                    const { error } = await supabase
+                        .from('oficios')
+                        .update(oficioData)
+                        .eq('id', oficioData.id);
+
+                    if (error) throw error;
+                    console.log('[v0] Oficio actualizado:', oficioData.id);
+                } else {
+                    // Insertar
+                    delete oficioData.id;
+                    const { error } = await supabase
+                        .from('oficios')
+                        .insert([oficioData]);
+
+                    if (error) throw error;
+                    console.log('[v0] Oficio insertado');
+                }
+
+                await loadOficios();
+                resetForm();
+                alert('✅ Oficio guardado exitosamente');
+            } catch (error) {
+                console.error('[v0] Error al guardar oficio:', error);
+                alert('❌ Error al guardar el oficio: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function deleteOficio(id) {
+            // Verificar permisos
+            if (currentUser.permisos !== 'edicion') {
+                alert('No tienes permisos para eliminar. Solo puedes consultar.');
+                return;
+            }
+
+            if (!confirm('¿Estás seguro de eliminar este oficio?')) return;
+
+            showLoading('Eliminando oficio...');
+
+            try {
+                const { error } = await supabase
+                    .from('oficios')
+                    .delete()
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                console.log('[v0] Oficio eliminado:', id);
+                await loadOficios();
+                alert('✅ Oficio eliminado exitosamente');
+            } catch (error) {
+                console.error('[v0] Error al eliminar oficio:', error);
+                alert('❌ Error al eliminar el oficio: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // ============================================
+        // RENDERIZADO
+        // ============================================
+        function renderOficios() {
+            const container = document.getElementById('oficiosList');
+            const emptyState = document.getElementById('emptyState');
+            
+            const filteredOficios = getFilteredOficios();
+
+            if (filteredOficios.length === 0) {
+                container.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            container.innerHTML = filteredOficios.map(oficio => {
+                const rowClass = getRowClass(oficio);
+                const statusBadge = getStatusBadge(oficio);
+                const diasRestantes = calcularDiasRestantes(oficio);
+                const icon = oficio.tipo === 'recibido' ? '📥' : '📤';
+
+                return `
+                    <div class="oficio-item ${rowClass}">
+                        <div class="oficio-header" onclick="toggleOficio(${oficio.id})">
+                            <div class="oficio-header-left">
+                                <div class="oficio-icon">${icon}</div>
+                                <div class="oficio-info">
+                                    <div class="oficio-folio">${oficio.folio}</div>
+                                    <div class="oficio-asunto">${oficio.asunto}</div>
+                                    <div class="oficio-meta">
+                                        <span>📅 ${formatDate(oficio.fecha)}</span>
+                                        <span>${statusBadge}</span>
+                                        ${oficio.fecha_limite ? `<span>⏰ ${diasRestantes}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="oficio-toggle" id="toggle-${oficio.id}">▼</div>
+                        </div>
+                        <div class="oficio-body" id="body-${oficio.id}">
+                            <div class="oficio-content">
+                                <div class="oficio-details">
+                                    <div class="detail-item">
+                                        <div class="detail-label">Tipo</div>
+                                        <div class="detail-value">${oficio.tipo === 'recibido' ? 'Recibido (DGSUI)' : 'Enviado (ITSON)'}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <div class="detail-label">Fecha</div>
+                                        <div class="detail-value">${formatDate(oficio.fecha)}</div>
+                                    </div>
+                                    ${oficio.fecha_limite ? `
+                                    <div class="detail-item">
+                                        <div class="detail-label">Fecha Límite</div>
+                                        <div class="detail-value">${formatDate(oficio.fecha_limite)}</div>
+                                    </div>
+                                    ` : ''}
+                                    <div class="detail-item">
+                                        <div class="detail-label">Estatus</div>
+                                        <div class="detail-value">${statusBadge}</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="detail-item" style="margin-top: 1rem;">
+                                    <div class="detail-label">Descripción</div>
+                                    <div class="detail-value">${oficio.descripcion || 'Sin descripción'}</div>
+                                </div>
+
+                                ${oficio.oficio_relacionado_id ? `
+                                <div class="detail-item" style="margin-top: 1rem;">
+                                    <div class="detail-label">Oficios Relacionados</div>
+                                    <div id="related-${oficio.id}">
+                                        <button class="btn btn-secondary btn-sm" onclick="loadRelatedTimeline(${oficio.id})">Ver Timeline</button>
+                                    </div>
+                                </div>
+                                ` : ''}
+
+                                <div class="oficio-actions">
+                                    ${oficio.url_documento ? `
+                                        <a href="${convertToValidURL(oficio.url_documento)}" target="_blank" class="link-button">📄 Ver Documento</a>
+                                    ` : ''}
+                                    ${currentUser.permisos === 'edicion' ? `
+                                        <button class="btn btn-primary btn-sm" onclick="editOficio(${oficio.id})">✏️ Editar</button>
+                                        <button class="btn btn-secondary btn-sm" onclick="deleteOficio(${oficio.id})">🗑️ Eliminar</button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleOficio(id) {
+            const body = document.getElementById(`body-${id}`);
+            const toggle = document.getElementById(`toggle-${id}`);
+            
+            body.classList.toggle('active');
+            toggle.classList.toggle('active');
+        }
+
+        function getFilteredOficios() {
+            const yearFilter = document.getElementById('yearFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+            return oficios.filter(oficio => {
+                const year = new Date(oficio.fecha).getFullYear().toString();
+                const matchYear = yearFilter === 'todos' || year === yearFilter;
+                const matchType = typeFilter === 'todos' || oficio.tipo === typeFilter;
+                
+                let matchStatus = statusFilter === 'todos';
+                if (statusFilter === 'vencido') {
+                    matchStatus = isVencido(oficio);
+                } else if (statusFilter !== 'todos') {
+                    matchStatus = oficio.estado === statusFilter;
+                }
+
+                const matchSearch = !searchTerm || 
+                    oficio.folio.toLowerCase().includes(searchTerm) ||
+                    oficio.asunto.toLowerCase().includes(searchTerm) ||
+                    (oficio.descripcion && oficio.descripcion.toLowerCase().includes(searchTerm));
+
+                return matchYear && matchType && matchStatus && matchSearch;
+            });
+        }
+
+        function getRowClass(oficio) {
+            if (oficio.estado === 'cerrado') return 'completado';
+            if (isVencido(oficio)) return 'vencido';
+            if (isProximoVencer(oficio)) return 'proximo-vencer';
+            return '';
+        }
+
+        function getStatusBadge(oficio) {
+            if (isVencido(oficio)) {
+                return '<span class="status-badge status-vencido">⚠️ Vencido</span>';
+            }
+            
+            const statusMap = {
+                'abierto': '<span class="status-badge status-abierto">🔓 Abierto</span>',
+                'cerrado': '<span class="status-badge status-cerrado">✅ Cerrado</span>'
+            };
+            
+            return statusMap[oficio.estado] || statusMap['abierto'];
+        }
+
+        function isVencido(oficio) {
+            if (!oficio.fecha_limite || oficio.estado === 'cerrado') return false;
+            return new Date(oficio.fecha_limite) < new Date();
+        }
+
+        function isProximoVencer(oficio) {
+            if (!oficio.fecha_limite || oficio.estado === 'cerrado') return false;
+            const dias = calcularDiasRestantesNumero(oficio);
+            return dias >= 0 && dias <= 3;
+        }
+
+        function calcularDiasRestantes(oficio) {
+            if (!oficio.fecha_limite) return '';
+            
+            const dias = calcularDiasRestantesNumero(oficio);
+            
+            if (oficio.estado === 'cerrado') return 'Cerrado';
+            if (dias < 0) return `Vencido (${Math.abs(dias)} días)`;
+            if (dias === 0) return 'Vence hoy';
+            if (dias <= 3) return `${dias} días`;
+            return `${dias} días`;
+        }
+
+        function calcularDiasRestantesNumero(oficio) {
+            if (!oficio.fecha_limite) return null;
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            const limite = new Date(oficio.fecha_limite);
+            limite.setHours(0, 0, 0, 0);
+            const diff = Math.ceil((limite - hoy) / (1000 * 60 * 60 * 24));
+            return diff;
+        }
+
+        function updateStats() {
+            const total = oficios.length;
+            const abiertos = oficios.filter(o => o.estado === 'abierto').length;
+            const vencidos = oficios.filter(o => isVencido(o)).length;
+            const cerrados = oficios.filter(o => o.estado === 'cerrado').length;
+
+            document.getElementById('totalOficios').textContent = total;
+            document.getElementById('oficiosAbiertos').textContent = abiertos;
+            document.getElementById('oficiosVencidos').textContent = vencidos;
+            document.getElementById('oficiosCerrados').textContent = cerrados;
+        }
+
+        function populateYearFilter() {
+            const years = [...new Set(oficios.map(o => new Date(o.fecha).getFullYear()))];
+            years.sort((a, b) => b - a);
+
+            const select = document.getElementById('yearFilter');
+            const currentValue = select.value;
+            
+            select.innerHTML = '<option value="todos">Todos</option>' + 
+                years.map(year => `<option value="${year}">${year}</option>`).join('');
+            
+            if (years.includes(parseInt(currentValue))) {
+                select.value = currentValue;
+            } else if (years.length > 0) {
+                select.value = years[0];
+            }
+        }
+
+        function populateRelatedSelect() {
+            const select = document.getElementById('oficioRelacionado');
+            const currentId = document.getElementById('oficioId').value;
+            
+            select.innerHTML = '<option value="">Sin relación</option>' +
+                oficios
+                    .filter(o => o.id != currentId)
+                    .map(o => `<option value="${o.id}">${o.folio} - ${o.asunto.substring(0, 40)}...</option>`)
+                    .join('');
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('es-MX', { year: 'numeric', month: '2-digit', day: '2-digit' });
+        }
+
+        function convertToValidURL(path) {
+            if (!path) return '#';
+            
+            if (path.startsWith('http://') || path.startsWith('https://')) {
+                return path;
+            }
+            
+            if (path.includes(':\\') || path.startsWith('G:')) {
+                path = path.replace(/"/g, '');
+                return 'file:///' + path.replace(/\\/g, '/');
+            }
+            
+            return path;
+        }
+
+        // ============================================
+        // FORMULARIO
+        // ============================================
+        function handleTipoChange() {
+            const tipo = document.getElementById('tipoOficio').value;
+            const fechaLimiteFields = document.getElementById('fechaLimiteFields');
+
+            if (tipo === 'recibido') {
+                fechaLimiteFields.classList.add('active');
+            } else {
+                fechaLimiteFields.classList.remove('active');
+                document.getElementById('tieneFechaLimite').value = 'no';
+                toggleFechaLimite();
+            }
+        }
+
+        function toggleFechaLimite() {
+            const tiene = document.getElementById('tieneFechaLimite').value;
+            const inputs = document.getElementById('fechaLimiteInputs');
+
+            if (tiene === 'si') {
+                inputs.style.display = 'block';
+            } else {
+                inputs.style.display = 'none';
+                document.getElementById('fechaLimite').value = '';
+                document.getElementById('diasLimite').value = '';
+            }
+        }
+
+        function calcularFechaLimite() {
+            const dias = parseInt(document.getElementById('diasLimite').value);
+            if (!dias) return;
+
+            const fecha = new Date(document.getElementById('fecha').value);
+            fecha.setDate(fecha.getDate() + dias);
+            
+            document.getElementById('fechaLimite').valueAsDate = fecha;
+        }
+
+        function updateCharCounter(fieldId, maxLength) {
+            const field = document.getElementById(fieldId);
+            const counter = document.getElementById(fieldId + 'Counter');
+            const length = field.value.length;
+            
+            counter.textContent = `${length} / ${maxLength}`;
+            
+            if (length > maxLength * 0.9) {
+                counter.classList.add('danger');
+                counter.classList.remove('warning');
+            } else if (length > maxLength * 0.7) {
+                counter.classList.add('warning');
+                counter.classList.remove('danger');
+            } else {
+                counter.classList.remove('warning', 'danger');
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('oficioForm').reset();
+            document.getElementById('oficioId').value = '';
+            document.getElementById('fecha').valueAsDate = new Date();
+            document.getElementById('fechaLimiteFields').classList.remove('active');
+            document.getElementById('fechaLimiteInputs').style.display = 'none';
+            updateCharCounter('asunto', 200);
+            updateCharCounter('descripcion', 500);
+            populateRelatedSelect();
+        }
+
+        function editOficio(id) {
+            const oficio = oficios.find(o => o.id === id);
+            if (!oficio) return;
+
+            document.getElementById('oficioId').value = oficio.id;
+            document.getElementById('tipoOficio').value = oficio.tipo;
+            document.getElementById('folio').value = oficio.folio;
+            document.getElementById('fecha').value = oficio.fecha;
+            document.getElementById('asunto').value = oficio.asunto;
+            document.getElementById('descripcion').value = oficio.descripcion || '';
+            document.getElementById('urlDocumento').value = oficio.url_documento || '';
+            document.getElementById('estado').value = oficio.estado;
+            document.getElementById('oficioRelacionado').value = oficio.oficio_relacionado_id || '';
+
+            handleTipoChange();
+
+            if (oficio.fecha_limite) {
+                document.getElementById('tieneFechaLimite').value = 'si';
+                toggleFechaLimite();
+                document.getElementById('fechaLimite').value = oficio.fecha_limite;
+            }
+
+            updateCharCounter('asunto', 200);
+            updateCharCounter('descripcion', 500);
+
+            // Scroll al formulario
+            document.querySelector('.form-column').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        document.getElementById('oficioForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const oficioData = {
+                id: document.getElementById('oficioId').value || null,
+                tipo: document.getElementById('tipoOficio').value,
+                folio: document.getElementById('folio').value,
+                fecha: document.getElementById('fecha').value,
+                fecha_limite: document.getElementById('fechaLimite').value || null,
+                asunto: document.getElementById('asunto').value,
+                descripcion: document.getElementById('descripcion').value,
+                url_documento: document.getElementById('urlDocumento').value,
+                estado: document.getElementById('estado').value,
+                oficio_relacionado_id: document.getElementById('oficioRelacionado').value || null
+            };
+
+            await saveOficio(oficioData);
+        });
+
+        // ============================================
+        // FILTROS
+        // ============================================
+        function applyFilters() {
+            renderOficios();
+            updateStats();
+        }
+
+        function clearFilters() {
+            document.getElementById('yearFilter').value = 'todos';
+            document.getElementById('typeFilter').value = 'todos';
+            document.getElementById('statusFilter').value = 'todos';
+            document.getElementById('searchInput').value = '';
+            applyFilters();
+        }
+
+        // ============================================
+        // EXPORTAR A EXCEL
+        // ============================================
+        function downloadExcel() {
+            const filteredOficios = getFilteredOficios();
+
+            if (filteredOficios.length === 0) {
+                alert('No hay oficios para exportar');
+                return;
+            }
+
+            const data = filteredOficios.map(o => ({
+                'Folio': o.folio,
+                'Tipo': o.tipo === 'recibido' ? 'Recibido (DGSUI)' : 'Enviado (ITSON)',
+                'Fecha': formatDate(o.fecha),
+                'Asunto': o.asunto,
+                'Descripción': o.descripcion || '',
+                'Fecha Límite': o.fecha_limite ? formatDate(o.fecha_limite) : '',
+                'Días Restantes': o.fecha_limite ? calcularDiasRestantes(o) : '',
+                'Estatus': o.estado === 'abierto' ? 'Abierto' : 'Cerrado',
+                'URL Documento': o.url_documento || ''
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Oficios');
+
+            const fecha = new Date().toISOString().split('T')[0];
+            XLSX.writeFile(wb, `Oficios_PRODEP_${fecha}.xlsx`);
+
+            console.log('[v0] Excel exportado:', data.length, 'registros');
+        }
+
+        // ============================================
+        // TIMELINE DE RELACIONADOS
+        // ============================================
+        async function loadRelatedTimeline(oficioId) {
+            const container = document.getElementById(`related-${oficioId}`);
+            
+            // Buscar todos los oficios relacionados en cadena
+            const related = [];
+            let currentId = oficioId;
+            
+            // Buscar hacia atrás
+            while (currentId) {
+                const oficio = oficios.find(o => o.id == currentId);
+                if (!oficio || related.includes(oficio)) break;
+                related.unshift(oficio);
+                currentId = oficio.oficio_relacionado_id;
+            }
+
+            // Buscar hacia adelante
+            const children = oficios.filter(o => o.oficio_relacionado_id == oficioId);
+            related.push(...children);
+
+            if (related.length <= 1) {
+                container.innerHTML = '<p style="font-size: 0.9rem; color: #666;">No hay oficios relacionados</p>';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="timeline">
+                    ${related.map(o => `
+                        <div class="timeline-item ${o.id === oficioId ? 'style="border: 2px solid var(--primary-color);"' : ''}">
+                            <strong>${o.folio}</strong> ${o.id === oficioId ? '(Actual)' : ''}<br>
+                            <small>${formatDate(o.fecha)} - ${o.tipo === 'recibido' ? '📥 Recibido' : '📤 Enviado'}</small><br>
+                            <p style="margin-top: 0.3rem; font-size: 0.85rem;">${o.asunto}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ============================================
+        // UTILIDADES
+        // ============================================
+        function showLoading(text = 'Cargando...') {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        // ============================================
+        // INICIALIZACIÓN AL CARGAR
+        // ============================================
+        window.addEventListener('DOMContentLoaded', init);
+
+        console.log('%cSIGAP - Módulo de Seguimiento a Oficios', 'color: #006DB5; font-size: 16px; font-weight: bold;');
+        console.log('%cInstituto Tecnológico de Sonora', 'color: #005a96; font-size: 12px;');
+    </script>
+</body>
+</html>
